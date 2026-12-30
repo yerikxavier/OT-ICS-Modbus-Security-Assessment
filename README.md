@@ -1,47 +1,47 @@
-# OT/ICS Modbus TCP Security Assessment
+# Evaluación de Seguridad TCP OT/ICS Modbus
 
-![OT Security](https://img.shields.io/badge/Domain-OT%20%2F%20ICS%20Security-blue)
-![Protocol](https://img.shields.io/badge/Protocol-Modbus%20TCP-orange)
-![Tools](https://img.shields.io/badge/Tools-Metasploit%20%7C%20Wireshark%20%7C%20ModbusPal-green)
+![OT Security](https://img.shields.io/badge/Dominio-Seguridad%20OT%20%2F%20ICS-blue)
+![Protocol](https://img.shields.io/badge/Protocolo-Modbus%20TCP-orange)
+![Tools](https://img.shields.io/badge/Herramientas-Metasploit%20%7C%20Wireshark%20%7C%20ModbusPal-green)
 
-## 📌 Project Overview
+## 📌 Resumen del proyecto
 
-This repository documents a controlled security assessment of the **Modbus TCP** protocol within a simulated Operational Technology (OT) / Industrial Control Systems (ICS) environment. The primary objective is to demonstrate the inherent security vulnerabilities of legacy industrial protocols—specifically the **lack of native authentication and encryption**—and evaluate how unauthorized actors can manipulate physical-layer processes via holding registers and coils.
+Este repositorio documenta una evaluación controlada de seguridad del protocolo **Modbus TCP** dentro de un entorno simulado de Tecnología Operativa (OT) / Sistemas de Control Industrial (ICS). El objetivo principal es demostrar las vulnerabilidades de seguridad inherentes a los protocolos industriales heredados —específicamente la **falta de autenticación y cifrado nativos**— y evaluar cómo actores no autorizados pueden manipular procesos de capa física mediante registros de retención (*holding registers*) y bobinas (*coils*).
 
-> **Disclaimer:** This assessment was conducted strictly in an isolated virtual lab environment for educational and defensive portfolio purposes. No production systems or real-world critical infrastructure were targeted.
+> **Aviso legal:** Esta evaluación se llevó a cabo estrictamente en un entorno de laboratorio virtual aislado con fines educativos y defensivos. No se atacó ningún sistema de producción ni infraestructura crítica real.
 
 ---
 
-## 🏗️ Lab Architecture & Environment
+## 🏗️ Arquitectura y entorno del laboratorio
 
-The simulation consists of an attacker machine interacting with simulated Programmable Logic Controllers (PLCs) / Modbus slaves over a local virtual network (`192.168.0.0/24`).
+La simulación consiste en una máquina atacante interactuando con Controladores Lógicos Programables (PLC) simulados / esclavos Modbus a través de una red virtual local (`192.168.0.0/24`).
 
-| Component | Role | IP / Port | Details |
+| Componente | Rol | IP / Puerto | Detalles |
 | :--- | :--- | :--- | :--- |
-| **Kali Linux** | Attacker / Analyst | Local Lab Subnet | Metasploit Framework & Wireshark |
-| **ModbusPal (Target 1)** | Simulated PLC / Slave | `192.168.0.201:5678` | Holding Registers & Coils |
-| **ModbusPal (Target 2)** | Simulated PLC / Slave | `192.168.0.202:5678` | Holding Registers & Coils |
+| **Kali Linux** | Atacante / Analista | Subred de laboratorio local | Metasploit Framework y Wireshark |
+| **ModbusPal (Objetivo 1)** | PLC / Esclavo simulado | `192.168.0.201:5678` | Registros de retención y bobinas |
+| **ModbusPal (Objetivo 2)** | PLC / Esclavo simulado | `192.168.0.202:5678` | Registros de retención y bobinas |
 
-*Note: Non-standard port `5678` was used in this lab simulation instead of the default Modbus TCP port `502`.*
+*Nota: En esta simulación de laboratorio se utilizó el puerto no estándar `5678` en lugar del puerto TCP `502` de Modbus por defecto.*
 
 ---
 
-## 🛠️ Tools & Methodology
+## 🛠️ Herramientas y metodología
 
-- **Offensive & Analysis Tools:** Kali Linux, Metasploit Framework (`modbusclient`), Wireshark, Linux Network Stack (`ifconfig`, `ip route`)
-- **ModbusPal:** Used to simulate industrial slave devices (PLCs), holding registers, and coil states.
-- **Metasploit Framework:** Utilized the `auxiliary/scanner/scada/modbusclient` module to enumerate and inject unauthorized read/write commands.
-- **Wireshark:** Deployed to capture network packets, inspect Modbus TCP headers, and verify cleartext command injection.
+- **Herramientas ofensivas y de análisis:** Kali Linux, Metasploit Framework (`modbusclient`), Wireshark y pila de red Linux (`ifconfig`, `ip route`).
+- **ModbusPal:** Utilizado para simular dispositivos esclavos industriales (PLC), registros de retención y estados de bobina.
+- **Metasploit Framework:** Se utilizó el módulo `auxiliary/scanner/scada/modbusclient` para enumerar e inyectar comandos de lectura/escritura no autorizados.
+- **Wireshark:** Desplegado para capturar paquetes de red, inspeccionar cabeceras Modbus TCP y verificar la inyección de comandos en texto claro.
 
-### Assessment Phases
+### Fases de evaluación
 
-1. **Reconnaissance & Enumeration:** Identified active Modbus TCP services and mapped accessible holding registers and coils.
-2. **Unauthorized Read/Write Operations:**
-   - Read baseline **Holding Registers** (observed values: `20`, `5`, `35`).
-   - Executed unauthorized **Write Single Coil** (`Function Code 05`) commands to alter simulated device states without authentication.
-3. **Traffic Analysis (Wireshark):** Intercepted and analyzed the Modbus TCP packets to confirm that all commands, function codes, and register values travel in **cleartext**.
+1. **Reconocimiento y enumeración:** Identificación de servicios Modbus TCP activos y mapeo de registros de retención y bobinas accesibles.
+2. **Operaciones de lectura/escritura no autorizadas:**
+   - Lectura de registros de retención base (valores observados: `20`, `5`, `35`).
+   - Ejecución de comandos no autorizados **Write Single Coil** (`Function Code 05`) para alterar estados simulados del dispositivo sin autenticación.
+3. **Análisis de tráfico (Wireshark):** Interceptación y análisis de paquetes Modbus TCP para confirmar que todos los comandos, códigos de función y valores de registro viajan en **texto claro**.
 
-### Sample Commands (Metasploit)
+### Comandos de ejemplo (Metasploit)
 
 ```text
 use auxiliary/scanner/scada/modbusclient

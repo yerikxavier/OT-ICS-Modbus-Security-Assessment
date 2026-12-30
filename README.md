@@ -1,68 +1,56 @@
-# OT-ICS-Modbus-Security-Assessment
-Simulated OT/ICS security assessment of Modbus TCP using Kali Linux, Metasploit, and Wireshark, covering enumeration, unauthorized state manipulation, cleartext traffic analysis, and IT/OT remediation.
-# OT/ICS Security Assessment: Modbus TCP Enumeration, Exploitation & Traffic Analysis
+# OT/ICS Modbus TCP Security Assessment
 
-## Executive Summary
-This project demonstrates a simulated security assessment of an Industrial Control System (ICS) environment utilizing the **Modbus TCP** protocol. The objective was to evaluate the security posture of simulated Programmable Logic Controllers (PLCs) managing industrial thermostats, identify vulnerabilities inherent to unauthenticated OT protocols, demonstrate unauthorized state manipulation, and define defense-in-depth remediation strategies aligned with industrial security standards (IEC 62443 / NIST SP 800-82).
+![OT Security](https://img.shields.io/badge/Domain-OT%20%2F%20ICS%20Security-blue)
+![Protocol](https://img.shields.io/badge/Protocol-Modbus%20TCP-orange)
+![Tools](https://img.shields.io/badge/Tools-Metasploit%20%7C%20Wireshark%20%7C%20ModbusPal-green)
 
-> **Disclaimer:** All testing was performed in an isolated, virtualized laboratory environment for educational and defensive research purposes.
+## 📌 Project Overview
 
----
+This repository documents a controlled security assessment of the **Modbus TCP** protocol within a simulated Operational Technology (OT) / Industrial Control Systems (ICS) environment. The primary objective is to demonstrate the inherent security vulnerabilities of legacy industrial protocols—specifically the **lack of native authentication and encryption**—and evaluate how unauthorized actors can manipulate physical-layer processes via holding registers and coils.
 
-## Architecture & Lab Environment
-The assessment was conducted within an isolated internal network (`192.168.0.0/24`) simulating a segmented Operational Technology (OT) environment:
-
-* **Target ICS Environment:** Ubuntu Linux running **ModbusPal** (Java-based Modbus slave simulator) emulating two industrial thermostats (`192.168.0.201` and `192.168.0.202`) listening on non-standard TCP port `5678`.
-  * *Holding Registers (0–2):* Current temperature (`20°C`), minimum threshold (`5°C`), and maximum threshold (`35°C`).
-  * *Coils (Address 0):* Boolean actuator controlling the system's On/Off state.
-* **Assessment Node:** Kali Linux equipped with **Metasploit Framework** and **Wireshark**.
+> **Disclaimer:** This assessment was conducted strictly in an isolated virtual lab environment for educational and defensive portfolio purposes. No production systems or real-world critical infrastructure were targeted.
 
 ---
 
-## Methodology & Technical Execution
+## 🏗️ Lab Architecture & Environment
 
-### 1. Initial Reconnaissance & IP-Based Access Control Analysis
-Using Metasploit's `auxiliary/scanner/scada/modbusclient` module, initial enumeration against target `192.168.0.201:5678` resulted in a connection rejection (`Not authorized / Connection failed`). Analysis of the simulator's configuration revealed basic IP whitelisting restricting communication solely to recognized PLC/HMI endpoints.
+The simulation consists of an attacker machine interacting with simulated Programmable Logic Controllers (PLCs) / Modbus slaves over a local virtual network (`192.168.0.0/24`).
 
-* `[INSERTAR CAPTURA: Fallo de conexión inicial en Metasploit por IP no autorizada]`
+| Component | Role | IP / Port | Details |
+| :--- | :--- | :--- | :--- |
+| **Kali Linux** | Attacker / Analyst | Local Lab Subnet | Metasploit Framework & Wireshark |
+| **ModbusPal (Target 1)** | Simulated PLC / Slave | `192.168.0.201:5678` | Holding Registers & Coils |
+| **ModbusPal (Target 2)** | Simulated PLC / Slave | `192.168.0.202:5678` | Holding Registers & Coils |
 
-### 2. Network Spoofing & Unauthorized Telemetry Reading (Function Code 0x03)
-Because Modbus TCP lacks cryptographic authentication, IP-based access control was bypassed by reconfiguring the assessment node's network interface to impersonate an authorized endpoint (`192.168.0.201`) and updating the local routing table (`ip route add 192.168.0.0/24 dev eth0`).
-
-Once authorized on the subnet, a batch read operation (`ACTION = READ_HOLDING_REGISTERS`, `DATA_ADDRESS = 0`, `NUMBER = 3`) extracted real-time operational parameters from Thermostat-1:
-* **Register 0 (Current Temp):** `20`
-* **Register 1 (Min Threshold):** `5`
-* **Register 2 (Max Threshold):** `35`
-
-* `[INSERTAR CAPTURA: Lectura exitosa de los 3 registros en Metasploit]`
-
-Subsequently, executing `READ_COILS` confirmed the operational status of the actuator (`Coil 0 = 1`).
-
-### 3. Unauthorized Actuator Manipulation (Function Code 0x05)
-To assess the impact of unauthorized write access, the assessment node assumed the identity of the second controller (`192.168.0.202`) and executed a state-altering payload (`ACTION = WRITE_COIL`, `DATA_ADDRESS = 0`, `DATA = 1`). 
-
-The command succeeded, remotely toggling the industrial actuator's operational state—a vulnerability class that, in production environments, can lead to physical equipment damage or safety hazards (analogous to historical ICS attacks such as Stuxnet).
-
-* `[INSERTAR CAPTURA: Ejecución de WRITE_COIL y verificación en la interfaz de ModbusPal]`
-
-### 4. Deep Packet Inspection & Protocol Analysis
-Network traffic was captured via **Wireshark** (filtered by `modbus`) during payload execution. Inspection immediately following the TCP 3-way handshake revealed:
-* **Cleartext Transmission:** All Function Codes (e.g., `Function Code 05: Write Single Coil`), register addresses, and payload values (`0xFF00`) are transmitted completely unencrypted.
-* **Lack of Integrity/Authentication:** Any node capable of routing packets on the OT subnet can sniff telemetry or inject valid Modbus frames without credentials.
-
-* `[INSERTAR CAPTURA: Análisis de paquetes Modbus TCP en Wireshark]`
+*Note: Non-standard port `5678` was used in this lab simulation instead of the default Modbus TCP port `502`.*
 
 ---
 
-## Risk Mitigation & Remediation Architecture
-To secure legacy Modbus TCP deployments against lateral movement and unauthorized command injection, the following controls are recommended:
+## 🛠️ Tools & Methodology
 
-1. **IT/OT Network Segmentation (Purdue Model):** Enforce strict physical and logical isolation between corporate IT networks and OT/ICS zones using industrial next-generation firewalls (NGFW) and dedicated VLANs.
-2. **Secure Remote Access:** Eliminate direct internet-facing ICS ports. Require administrators to authenticate via an encrypted **VPN** enforced with **Multi-Factor Authentication (MFA)** and digital certificates, routing traffic exclusively through hardened **Jump Hosts / Bastion Servers**.
-3. **Zero-Trust & Protocol Filtering:** Implement Deep Packet Inspection (DPI) on industrial firewalls to restrict Modbus Function Codes (e.g., permitting read-only `0x03` while blocking write codes like `0x05` or `0x06` from unauthorized subnets) and bind MAC-to-IP addresses (Dynamic ARP Inspection) to prevent IP spoofing.
+* **ModbusPal:** Used to simulate industrial slave devices (PLCs), holding registers, and coil states.
+* **Metasploit Framework:** Utilized the `auxiliary/scanner/scada/modbusclient` module to enumerate and inject unauthorized read/write commands.
+* **Wireshark:** Deployed to capture network packets, inspect Modbus TCP headers, and verify cleartext command injection.
 
----
+### Assessment Phases
 
-## Skills & Tools Demonstrated
-* **Protocols & Standards:** Modbus TCP, TCP/IP Routing, OT/ICS Architecture
+1. **Reconnaissance & Enumeration:** Identified active Modbus TCP services and mapped accessible holding registers and coils.
+2. **Unauthorized Read/Write Operations:**
+   * Read baseline **Holding Registers** (observed values: `20`, `5`, `35`).
+   * Executed unauthorized **Write Single Coil** (`Function Code 05`) commands to alter simulated device states without authentication.
+3. **Traffic Analysis (Wireshark):** Intercepted and analyzed the Modbus TCP packets to confirm that all commands, function codes, and register values travel in **cleartext**.
+
+### Sample Commands (Metasploit)
+
+```text
+use auxiliary/scanner/scada/modbusclient
+set RHOSTS 192.168.0.201
+set RPORT 5678
+set ACTION READ_HOLDING_REGISTERS
+run
+
+set ACTION WRITE_COIL
+set DATA_ADDRESS 0
+set DATA 1
+runure
 * **Offensive & Analysis Tools:** Kali Linux, Metasploit Framework (`modbusclient`), Wireshark, Linux Network Stack (`ifconfig`, `ip route`)

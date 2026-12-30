@@ -28,16 +28,17 @@ The simulation consists of an attacker machine interacting with simulated Progra
 
 ## 🛠️ Tools & Methodology
 
-* **ModbusPal:** Used to simulate industrial slave devices (PLCs), holding registers, and coil states.
-* **Metasploit Framework:** Utilized the `auxiliary/scanner/scada/modbusclient` module to enumerate and inject unauthorized read/write commands.
-* **Wireshark:** Deployed to capture network packets, inspect Modbus TCP headers, and verify cleartext command injection.
+- **Offensive & Analysis Tools:** Kali Linux, Metasploit Framework (`modbusclient`), Wireshark, Linux Network Stack (`ifconfig`, `ip route`)
+- **ModbusPal:** Used to simulate industrial slave devices (PLCs), holding registers, and coil states.
+- **Metasploit Framework:** Utilized the `auxiliary/scanner/scada/modbusclient` module to enumerate and inject unauthorized read/write commands.
+- **Wireshark:** Deployed to capture network packets, inspect Modbus TCP headers, and verify cleartext command injection.
 
 ### Assessment Phases
 
 1. **Reconnaissance & Enumeration:** Identified active Modbus TCP services and mapped accessible holding registers and coils.
 2. **Unauthorized Read/Write Operations:**
-   * Read baseline **Holding Registers** (observed values: `20`, `5`, `35`).
-   * Executed unauthorized **Write Single Coil** (`Function Code 05`) commands to alter simulated device states without authentication.
+   - Read baseline **Holding Registers** (observed values: `20`, `5`, `35`).
+   - Executed unauthorized **Write Single Coil** (`Function Code 05`) commands to alter simulated device states without authentication.
 3. **Traffic Analysis (Wireshark):** Intercepted and analyzed the Modbus TCP packets to confirm that all commands, function codes, and register values travel in **cleartext**.
 
 ### Sample Commands (Metasploit)
@@ -52,5 +53,4 @@ run
 set ACTION WRITE_COIL
 set DATA_ADDRESS 0
 set DATA 1
-runure
-* **Offensive & Analysis Tools:** Kali Linux, Metasploit Framework (`modbusclient`), Wireshark, Linux Network Stack (`ifconfig`, `ip route`)
+run
